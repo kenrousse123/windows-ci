@@ -1,0 +1,46 @@
+name: Windows CI - prueba
+
+# Uso legítimo de CI: compilar y probar código en Windows real.
+# NO es un escritorio remoto ni un servidor persistente (ver README.md).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prueba/**"
+      - ".github/workflows/windows-prueba.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-prueba:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el repo
+        uses: actions/checkout@v4
+
+      - name: Versión de Windows y PowerShell
+        shell: pwsh
+        run: |
+          [System.Environment]::OSVersion.VersionString
+          $PSVersionTable.PSVersion
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture
+
+      - name: Ejecutar script de prueba
+        shell: pwsh
+        run: ./prueba/prueba.ps1
+
+      - name: Compilar y ejecutar prueba .NET
+        shell: pwsh
+        run: |
+          dotnet --version
+          dotnet run --project prueba/PruebaWindows/PruebaWindows.csproj
+
+      - name: Guardar artefacto de la prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultado-windows
+          path: prueba/resultado.txt
+          if-no-files-found: error
