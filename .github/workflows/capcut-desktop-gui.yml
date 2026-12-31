@@ -37,8 +37,9 @@ jobs:
         shell: pwsh
         run: |
           Start-Process $env:CAPCUT_EXE
-          Start-Sleep -Seconds 45
-          Get-Process CapCut -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, MainWindowTitle
+          Start-Sleep -Seconds 90
+          Get-Process | Where-Object { $_.ProcessName -match "CapCut|VideoFusion|lv" } | Select-Object Id, ProcessName, MainWindowTitle
+          Get-Process | Sort-Object StartTime -Descending -ErrorAction SilentlyContinue | Select-Object -First 25 Id, ProcessName, MainWindowTitle
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
