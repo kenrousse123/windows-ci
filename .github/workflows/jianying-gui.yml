@@ -1,0 +1,56 @@
+name: JianYing chino GUI en Windows
+
+# Prueba de compatibilidad CI: instalar CapCut Desktop oficial, abrirlo con
+# nuestro borrador registrado y capturar pantalla como evidencia.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gui:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar JianYing Pro chino oficial (winget)
+        shell: pwsh
+        run: |
+          winget install -e --id ByteDance.JianyingPro --silent --accept-package-agreements --accept-source-agreements
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\JianyingPro" -Recurse -Filter JianyingPro.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter JianyingPro.exe -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          "JIANYING_EXE=$($exe.FullName)" | Out-File -Append $env:GITHUB_ENV
+          $exe.FullName
+
+      - name: Generar y registrar borrador de prueba
+        shell: pwsh
+        run: |
+          python -m pip install --quiet "git+https://github.com/avalonreset/legends-capcut.git"
+          New-Item -ItemType Directory -Force salida | Out-Null
+          legends-capcut build pendientes/spec-windows.json salida/borrador-windows --register
+          legends-capcut validate salida/borrador-windows
+          legends-capcut doctor
+
+      - name: Abrir JianYing y capturar pantalla
+        shell: pwsh
+        run: |
+          Start-Process $env:JIANYING_EXE
+          Start-Sleep -Seconds 45
+          Get-Process JianyingPro -ErrorAction SilentlyContinue | Select-Object Id, ProcessName, MainWindowTitle
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bmp.Save("$PWD\salida\jianying.png")
+          $gfx.Dispose(); $bmp.Dispose()
+          Get-ChildItem salida
+
+      - name: Guardar evidencia
+        uses: actions/upload-artifact@v4
+        with:
+          name: jianying-evidencia
+          path: salida/
+          if-no-files-found: error
