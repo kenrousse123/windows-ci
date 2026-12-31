@@ -1,0 +1,60 @@
+name: Windows pendientes CapCut
+
+# CI legítimo: probar en Windows real las herramientas CapCut que en Linux
+# quedaron a medias (legends-capcut doctor/build/validate + MCP Node).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pendientes:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Entorno Windows
+        shell: pwsh
+        run: |
+          [System.Environment]::OSVersion.VersionString
+          python --version
+          node --version
+          winget --version
+
+      - name: legends-capcut en Windows (doctor + build + validate)
+        shell: pwsh
+        run: |
+          python -m pip install --quiet "git+https://github.com/avalonreset/legends-capcut.git"
+          legends-capcut doctor
+          New-Item -ItemType Directory -Force salida | Out-Null
+          legends-capcut build pendientes/spec-windows.json salida/borrador-windows
+          legends-capcut validate salida/borrador-windows
+          Get-ChildItem -Recurse salida | Select-Object FullName, Length
+
+      - name: MCP CapCut Node en Windows (m07o + JmsLdrn tools/list)
+        shell: pwsh
+        run: |
+          foreach ($repo in @("m07o/capcut-mcp", "JmsLdrn/capcut-mcp")) {
+            $dir = $repo.Split("/")[0]
+            git clone --depth 1 "https://github.com/$repo.git" $dir
+            Push-Location $dir
+            npm install --ignore-scripts --no-audit --no-fund | Out-Null
+            $init = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1.0"}}}'
+            $list = '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+            @($init, $list) | node src/server.js 2>$null | Select-String '"name"' | Measure-Object | ForEach-Object { "$repo herramientas MCP: $($_.Count)" }
+            Pop-Location
+          }
+
+      - name: CapCut Desktop disponible en winget
+        shell: pwsh
+        run: |
+          winget show -e --id ByteDance.CapCut --accept-source-agreements | Select-Object -First 15
+
+      - name: Guardar borrador generado en Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: borrador-capcut-windows
+          path: salida/
+          if-no-files-found: error
