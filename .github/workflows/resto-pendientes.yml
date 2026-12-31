@@ -19,10 +19,13 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: |
+          winget install -e --id Erlang.ErlangOTP --silent --accept-package-agreements --accept-source-agreements
           winget install -e --id Elixir.Elixir --silent --accept-package-agreements --accept-source-agreements
           $el = Get-ChildItem "C:\Program Files" -Recurse -Filter elixir.bat -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $el) { $el = Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter elixir.bat -ErrorAction SilentlyContinue | Select-Object -First 1 }
-          $env:Path = $el.DirectoryName + ";" + $env:Path
+          $erl = Get-ChildItem "C:\Program Files" -Recurse -Filter erl.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          $env:Path = $el.DirectoryName + ";" + $erl.DirectoryName + ";" + $env:Path
+          erl -version
           elixir --version
           git clone --depth 1 https://github.com/burnshall-ui/capcut-mcp.git burnshall
           Push-Location burnshall
