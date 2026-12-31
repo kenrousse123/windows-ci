@@ -1,0 +1,9 @@
+{
+  "name": "Prueba Desktop Windows CI",
+  "canvas": {"width": 1080, "height": 1920, "fps": 30},
+  "texts": [
+    {"text": "Borrador", "start_s": 0.0, "duration_s": 1.0, "style": "headline"},
+    {"text": "generado en Windows real", "start_s": 1.0, "duration_s": 2.0, "style": "lower_third"},
+    {"text": "CapCut Desktop editable", "start_s": 3.0, "duration_s": 2.0, "style": "headline"}
+  ]
+}
