@@ -26,6 +26,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force salida | Out-Null
+          winget install -e --id Gyan.FFmpeg --silent --accept-package-agreements --accept-source-agreements
+          $ff = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          $env:Path = $ff.DirectoryName + ";" + $env:Path
           ffmpeg -version | Select-Object -First 1
           ffmpeg -y -f lavfi -i "color=c=0x0b2e2a:s=1080x1920:r=30:d=5" -vf "drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='Render headless en Windows real':fontcolor=white:fontsize=54:x=(w-text_w)/2:y=(h-text_h)/2,drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='Sin GUI - CapCut draft validado':fontcolor=0xff7a59:fontsize=40:x=(w-text_w)/2:y=(h-text_h)/2+90" -c:v libx264 -pix_fmt yuv420p -movflags +faststart salida/render-headless-windows.mp4
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=noprint_wrappers=1 salida/render-headless-windows.mp4

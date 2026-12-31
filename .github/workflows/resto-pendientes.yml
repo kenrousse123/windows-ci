@@ -20,7 +20,9 @@ jobs:
         continue-on-error: true
         run: |
           winget install -e --id Elixir.Elixir --silent --accept-package-agreements --accept-source-agreements
-          $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+          $el = Get-ChildItem "C:\Program Files" -Recurse -Filter elixir.bat -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $el) { $el = Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter elixir.bat -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          $env:Path = $el.DirectoryName + ";" + $env:Path
           elixir --version
           git clone --depth 1 https://github.com/burnshall-ui/capcut-mcp.git burnshall
           Push-Location burnshall
@@ -37,6 +39,7 @@ jobs:
           git clone --depth 1 https://github.com/drhema/mcp-cut.git drhema
           Push-Location drhema
           python -m pip install --quiet "mcp[cli]>=1.2,<2" pytest
+          $env:PYTHONPATH = "$PWD\src"
           python -m pytest -q
           Pop-Location
 
@@ -54,4 +57,4 @@ jobs:
         shell: pwsh
         run: |
           [System.Environment]::OSVersion.VersionString
-          python --version; node --version; ffmpeg -version | Select-Object -First 1
+          python --version; node --version; "ffmpeg: no requerido en este workflow"
