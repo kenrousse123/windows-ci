@@ -1,0 +1,57 @@
+name: Resto de pendientes en Windows
+
+# Prueba real en Windows de lo que en Linux quedó sin probar:
+# burnshall (Elixir), drhema/mcp-cut, tests de legends-capcut.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resto:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: burnshall-capcut-mcp con Elixir en Windows
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          winget install -e --id Elixir.Elixir --silent --accept-package-agreements --accept-source-agreements
+          $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+          elixir --version
+          git clone --depth 1 https://github.com/burnshall-ui/capcut-mcp.git burnshall
+          Push-Location burnshall
+          mix local.hex --force
+          mix local.rebar --force
+          mix deps.get
+          mix test
+          Pop-Location
+
+      - name: drhema mcp-cut en Windows
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/drhema/mcp-cut.git drhema
+          Push-Location drhema
+          python -m pip install --quiet "mcp[cli]>=1.2,<2" pytest
+          python -m pytest -q
+          Pop-Location
+
+      - name: legends-capcut tests en Windows
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/avalonreset/legends-capcut.git legends
+          Push-Location legends
+          python -m pip install --quiet -e ".[test]"
+          python -m pytest -q
+          Pop-Location
+
+      - name: Resumen entorno
+        shell: pwsh
+        run: |
+          [System.Environment]::OSVersion.VersionString
+          python --version; node --version; ffmpeg -version | Select-Object -First 1
