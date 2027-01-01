@@ -1,0 +1,27 @@
+name: Feliz Ano 2027 en Windows
+on: {workflow_dispatch:}
+permissions: {contents: read}
+jobs:
+  feliz:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Borrador CapCut Desktop editable (legends)
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/avalonreset/legends-capcut.git legends
+          python -m pip install --quiet -e ./legends
+          New-Item -ItemType Directory -Force salida | Out-Null
+          legends-capcut build pendientes/spec-feliz-ano.json salida/borrador-feliz-ano
+          legends-capcut validate salida/borrador-feliz-ano
+      - name: Render headless MP4 motion (ffmpeg)
+        shell: pwsh
+        run: |
+          winget install -e --id Gyan.FFmpeg --silent --accept-package-agreements --accept-source-agreements
+          $ff = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          $env:Path = $ff.DirectoryName + ";" + $env:Path
+          ffmpeg -y -f lavfi -i "color=c=0x071226:s=1080x1920:r=30:d=10" -vf "drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='FELIZ ANO 2027':fontcolor=0xffd166:fontsize=110:x=(w-text_w)/2:y=(h-text_h)/2-80:alpha='if(lt(t,2.2),0,min(1,(t-2.2)/0.6))',drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='salud - trabajo - suenos cumplidos':fontcolor=white:fontsize=46:x=(w-text_w)/2:y=(h-text_h)/2+80:alpha='if(lt(t,3),0,min(1,(t-3)/0.6))'" -c:v libx264 -pix_fmt yuv420p -movflags +faststart salida/feliz-ano-windows.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=noprint_wrappers=1 salida/feliz-ano-windows.mp4
+      - uses: actions/upload-artifact@v4
+        with: {name: feliz-ano-2027, path: salida/, if-no-files-found: error}
